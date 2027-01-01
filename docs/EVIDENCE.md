@@ -13,6 +13,7 @@
 
 - Base: `363dcfdeba837d25d44058ac78e63016059a2e28`
 - Branch: `feat/gl-replay-payload-fencing`
+- Review: [PR #32](https://github.com/imtarget05/QuanLyKho/pull/32) (open; not merged)
 - RED test checkpoint: `a37c7510224c0e6e4c013f1f0b20b533d29bea7a`
 - GREEN implementation checkpoint: `19cd62859bc66f8bcc332418e0e7ccb55103c549`
 - Source: `backend/app/services/general_ledger.py`, `post_subledger_journal`; regression: `backend/tests/test_banking_double_entry.py`, `test_replayed_subledger_posting_rejects_conflicting_payload`

@@ -7,7 +7,7 @@
 - Feature branch: `feat/gl-replay-payload-fencing`
 - RED test commit: `a37c7510224c0e6e4c013f1f0b20b533d29bea7a`
 - GREEN source commit: `19cd62859bc66f8bcc332418e0e7ccb55103c549`
-- PR: not opened yet
+- PR: [#32](https://github.com/imtarget05/QuanLyKho/pull/32) (open; not merged)
 - Existing open PRs checked before work: #25, #26, #27, #28; none targets this ledger replay slice.
 - Changed source: `backend/app/services/general_ledger.py`
 - Changed tests: `backend/tests/test_banking_double_entry.py`

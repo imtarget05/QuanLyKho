@@ -32,7 +32,8 @@ balanced journal remains.
 
 This slice was verified on base `363dcfdeba837d25d44058ac78e63016059a2e28`.
 The focused result was **3 passed**; it is not a claim that the full backend
-suite or production deployment was verified. See the
+suite or production deployment was verified. Review it in
+[PR #32](https://github.com/imtarget05/QuanLyKho/pull/32). See the
 [case study](docs/CASE_STUDY.md), [interview notes](docs/INTERVIEW.md),
 [handoff](docs/HANDOFF.md), and [evidence](docs/EVIDENCE.md).
 
