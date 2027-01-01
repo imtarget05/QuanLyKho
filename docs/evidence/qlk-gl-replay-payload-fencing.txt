@@ -1,0 +1,51 @@
+QuanLyKho ledger replay payload fencing
+=======================================
+
+Base revision: 363dcfdeba837d25d44058ac78e63016059a2e28
+Feature branch: feat/gl-replay-payload-fencing
+RED test commit: a37c7510224c0e6e4c013f1f0b20b533d29bea7a
+GREEN fix commit: 19cd62859bc66f8bcc332418e0e7ccb55103c549
+Database: bankops_test (local PostgreSQL; read-only SELECT current_database()
+returned "bankops_test")
+
+Initial focused baseline
+------------------------
+$ poetry run pytest -q tests/test_banking_double_entry.py
+..                                                                       [100%]
+2 passed in 0.51s
+
+RED: regression test against the pre-fix implementation
+-------------------------------------------------------
+$ poetry run pytest -q tests/test_banking_double_entry.py::test_replayed_subledger_posting_rejects_conflicting_payload
+F                                                                        [100%]
+E               Failed: DID NOT RAISE <class 'ValueError'>
+1 failed in 1.04s
+
+The 100 concurrent same-payload replays in that test completed, but the
+different balanced posting under the same source journal ID was silently
+accepted. The expected conflict was not raised.
+
+GREEN: focused integration test after the fix
+---------------------------------------------
+$ poetry run pytest -q tests/test_banking_double_entry.py
+...                                                                      [100%]
+3 passed in 0.90s
+
+The test inserts one balanced journal, performs 100 concurrent exact replays
+with reversed entry order (at most 16 active sessions), confirms there is still
+one journal with two entries and equal debit/credit totals, then verifies that a
+different balanced posting under the same source ID raises ValueError. Test
+rows are deleted in a finally block.
+
+Lint
+----
+$ poetry run ruff check app/services/general_ledger.py tests/test_banking_double_entry.py
+All checks passed!
+
+Environment note
+----------------
+The first test attempt in the focused Python 3.11 environment failed before
+reaching PostgreSQL because greenlet was not installed. Installing the
+lock-constrained greenlet dependency resolved this test-environment setup
+issue; the baseline and final runs above then passed. No repository dependency
+manifest or lockfile was changed.
