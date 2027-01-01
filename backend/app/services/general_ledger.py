@@ -319,6 +319,37 @@ async def post_subledger_journal(
     )
     inserted_id = result.scalar_one_or_none()
     if inserted_id is None:
+        existing_journal = await db.scalar(
+            select(GeneralLedgerJournal).where(
+                GeneralLedgerJournal.source_type == source_type,
+                GeneralLedgerJournal.source_journal_id == source_journal.id,
+            )
+        )
+        if existing_journal is None:
+            raise RuntimeError("conflicting general-ledger journal was not found")
+
+        existing_entries = await db.execute(
+            select(
+                GeneralLedgerEntry.account_code,
+                GeneralLedgerEntry.debit,
+                GeneralLedgerEntry.credit,
+            ).where(GeneralLedgerEntry.journal_id == existing_journal.id)
+        )
+        existing_posting = sorted(
+            (
+                str(account_code),
+                _validated_amount(debit),
+                _validated_amount(credit),
+            )
+            for account_code, debit, credit in existing_entries.all()
+        )
+        if (
+            existing_journal.posted_at != source_journal.posted_at
+            or existing_journal.correlation_id != source_journal.correlation_id
+            or existing_journal.simulation_only != simulation_only
+            or existing_posting != sorted(posting)
+        ):
+            raise ValueError("source journal already posted with different entries")
         return
 
     simulation_accounts = sorted(
