@@ -22,3 +22,67 @@
 - Lint: `poetry run ruff check app/services/general_ledger.py tests/test_banking_double_entry.py` — all checks passed.
 - Not verified by this slice: full backend suite, HTTP status mapping for the internal invariant error, inventory non-negativity under concurrent stock operations, branch authorization, maker-checker, Odoo reconciliation, production behavior.
 - Raw command excerpts: `docs/evidence/qlk-gl-replay-payload-fencing.txt`.
+
+## 2027-01-02 local verification and PR gate
+
+- Current branch and PR head: `feat/gl-replay-payload-fencing`,
+  `cfda9655c40c1c8676df8cb5b7ea86dc854e118b`. Before this addendum the
+  worktree was clean; this checkpoint adds documentation and raw test evidence
+  only, with no source changes.
+- `git diff --stat 363dcfdeba837d25d44058ac78e63016059a2e28...HEAD`:
+  8 files changed, 371 insertions, 1 deletion. The slice covers the GL
+  source-replay integrity problem; implementation is in
+  `backend/app/services/general_ledger.py`, with the regression in
+  `backend/tests/test_banking_double_entry.py`.
+- Local case: a loopback-only, password-free PostgreSQL connection was
+  explicitly pointed at `bankops_test`; `SELECT current_database()` confirmed
+  the target before the test ran. The focused case
+  `test_replayed_subledger_posting_rejects_conflicting_payload` passed
+  (**1 passed in 0.74s**). It covers exact retries and conflicting payload
+  rejection and deletes its synthetic journal rows in `finally`. This is a
+  local PostgreSQL integration test, not a mock, full-suite run, or E2E claim.
+- Raw current output: `docs/evidence/qlk-pr32-local-case-verified-20270102.txt`.
+- Read-only PR check: all 8 published check runs succeeded on the exact head;
+  run logs are at
+  <https://github.com/imtarget05/QuanLyKho/actions/runs/53167980240>.
+- Merge state: PR #32 is open and `BLOCKED`; main requires one approving
+  review, but there are no submitted reviews and no reviewer requests.
+- Possible additional check gate: branch protection requires contexts
+  `secret-guard` and `sonar-scan`, while the successful check-run names are
+  `Secret Guard (fails on any credential in tracked files)` and `SonarQube
+  scan`. The commit status endpoint returned `pending` with no legacy statuses.
+  Published checks are green, but those exact required-context names are not
+  an exact match; repo maintainers should confirm whether these are outstanding
+  required checks.
+- No source change, commit, push, merge, or branch-policy edit was made. HTTP
+  mapping of the internal replay `ValueError` remains unverified and is a
+  separate next slice; this run does not claim that behavior is fixed.
+
+## 2027-01-02 HTTP replay contract check
+
+- Contract paths inspected: `docs/06-api.md` and `docs/10-qa.md` (A3/A4).
+  The existing HTTP contract is exact `Idempotency-Key` retry => cached
+  response; same key with changed request payload => HTTP 409
+  `IDEMPOTENCY_KEY_REUSED` in the documented error envelope.
+- Implementation inspected: `backend/app/api/middleware/idempotency.py`
+  re-emits the cached status/body for an exact retry and emits 409 for a body
+  hash conflict. The existing focused acceptance cases are
+  `TestA3A4Idempotency.test_retry_same_key_same_payload_replays` and
+  `TestA3A4Idempotency.test_same_key_different_payload_409` in
+  `backend/tests/test_acceptance_qa.py`.
+- Both tests were attempted with a password-free loopback `bankops_test` URL,
+  but did not reach the API: the project Poetry Python 3.11 environment lacks
+  FastAPI; the already-installed system Python 3.15 fails app import and is
+  outside the declared Python 3.11 range. No test request or DB mutation ran.
+- Raw attempts:
+  `docs/evidence/qlk-pr32-http-contract-20270102.txt` and
+  `docs/evidence/qlk-pr32-http-contract-system-python-20270102.log`.
+- Important distinction: the GL source-journal payload mismatch in
+  `post_subledger_journal` still raises plain `ValueError`; the app's generic
+  exception handler maps an unhandled exception to 500 `INTERNAL_ERROR`.
+  That is not the same path as the HTTP A4 idempotency middleware and is not
+  covered by the two A3/A4 tests. No 409 mapping or response is claimed for
+  the internal GL conflict.
+- Blocker/next gate: run the two API tests in a supported, dependency-complete
+  local Python 3.11 environment. Separately decide and test the public mapping
+  for an internal GL replay conflict before describing that path as HTTP 409.

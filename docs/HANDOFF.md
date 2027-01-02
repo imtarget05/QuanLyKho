@@ -44,6 +44,39 @@ third-party code was adopted. The source and tests are AI-assisted.
 
 ## Next action
 
-Open a reviewable PR for `feat/gl-replay-payload-fencing`; do not merge it.
-Then continue with the remaining S1-owned repository scope. Do not modify the
-three repositories exclusively transferred to S10.
+PR #32 is already open for `feat/gl-replay-payload-fencing`, head
+`cfda9655c40c1c8676df8cb5b7ea86dc854e118b`. Its visible 8 check runs passed,
+but GitHub reports `REVIEW_REQUIRED` and `BLOCKED`: main requires one approval,
+and no review or reviewer request is present. The required contexts
+`secret-guard` and `sonar-scan` also differ from the actual successful check
+names; see the read-only verification in `docs/EVIDENCE.md`. Next gate: obtain
+an eligible review and have a repo maintainer confirm required-check context
+matching. Do not alter branch protection or merge.
+
+The local replay acceptance case passed against password-free loopback
+`bankops_test`; raw output is
+`docs/evidence/qlk-pr32-local-case-verified-20270102.txt`. The worktree remains
+on the same PR head; this checkpoint adds only local evidence/documentation
+changes, with no source changes, commits, pushes, or merges.
+The internal replay `ValueError` to HTTP status mapping remains a separate
+unverified behavior. Then continue remaining S1-owned repository scope; do not
+modify repositories exclusively transferred to S10.
+
+## HTTP replay contract gate — 2027-01-02
+
+The documented HTTP A3/A4 contract and middleware code say same-key/same-body
+replays return the cached response and same-key/different-body requests return
+409 `IDEMPOTENCY_KEY_REUSED`. The two existing focused API tests were attempted
+locally against a password-free loopback `bankops_test`, but neither reached
+the app: the project Python 3.11 Poetry environment lacks FastAPI, and the
+preinstalled Python 3.15 environment fails app import and is outside the
+declared runtime range. No tests reached a request or changed database state.
+Logs: `docs/evidence/qlk-pr32-http-contract-20270102.txt` and
+`docs/evidence/qlk-pr32-http-contract-system-python-20270102.log`.
+
+Do not conflate A4 with PR #32's internal GL-source mismatch: the latter still
+raises plain `ValueError`, which the generic app handler returns as 500
+`INTERNAL_ERROR`. The actual HTTP response for that internal path remains
+unverified. Next gate: rerun the A3/A4 cases in a complete supported local
+Python 3.11 environment, then separately add an explicit, tested response
+contract for the internal GL replay conflict if it is exposed through a route.

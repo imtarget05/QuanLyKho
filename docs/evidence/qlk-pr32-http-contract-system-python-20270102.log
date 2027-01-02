@@ -1,0 +1,20 @@
+Safety guard: system Python 3.15; password-free PostgreSQL loopback bankops_test
+Runtime note: Python 3.15 is outside project-declared Python 3.11 range
+EE                                                                       [100%]
+==================================== ERRORS ====================================
+_ ERROR at setup of TestA3A4Idempotency.test_retry_same_key_same_payload_replays _
+Metaclasses with custom tp_new are not supported.
+
+During handling of the above exception, another exception occurred:
+Không import được `app.main`: TypeError: Metaclasses with custom tp_new are not supported.
+-> Ứng dụng/khối đó không khởi động được, mọi ca kiểm thử phụ thuộc vào nó đều không chạy được.
+__ ERROR at setup of TestA3A4Idempotency.test_same_key_different_payload_409 ___
+Metaclasses with custom tp_new are not supported.
+
+During handling of the above exception, another exception occurred:
+Không import được `app.main`: TypeError: Metaclasses with custom tp_new are not supported.
+-> Ứng dụng/khối đó không khởi động được, mọi ca kiểm thử phụ thuộc vào nó đều không chạy được.
+=========================== short test summary info ============================
+ERROR tests/test_acceptance_qa.py::TestA3A4Idempotency::test_retry_same_key_same_payload_replays
+ERROR tests/test_acceptance_qa.py::TestA3A4Idempotency::test_same_key_different_payload_409
+2 errors in 1.55s
